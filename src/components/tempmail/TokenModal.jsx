@@ -6,6 +6,7 @@ import { toast } from "sonner";
 export default function TokenModal({ isOpen, onClose, token, email }) {
   const [copied, setCopied] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
   if (!isOpen) return null;
 
@@ -25,6 +26,13 @@ export default function TokenModal({ isOpen, onClose, token, email }) {
     setCopiedLink(true);
     toast.success("Link disalin!");
     setTimeout(() => setCopiedLink(false), 2000);
+  };
+
+  const copyEmail = () => {
+    navigator.clipboard.writeText(email);
+    setCopiedEmail(true);
+    toast.success("Email disalin!");
+    setTimeout(() => setCopiedEmail(false), 2000);
   };
 
   return (
@@ -51,7 +59,22 @@ export default function TokenModal({ isOpen, onClose, token, email }) {
 
         <div className="bg-yellow-100 border-4 border-black p-4 mb-4">
           <p className="text-sm font-bold text-gray-600 mb-1">Email</p>
-          <p className="font-mono font-black text-lg break-all">{email}</p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="font-mono font-black text-lg break-all">{email}</p>
+            <button
+              onClick={copyEmail}
+              aria-label="Salin email"
+              title="Salin email"
+              className="shrink-0 p-2 bg-cyan-300 border-3 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]
+                         hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+            >
+              {copiedEmail ? (
+                <Check className="w-5 h-5" />
+              ) : (
+                <Copy className="w-5 h-5" />
+              )}
+            </button>
+          </div>
         </div>
 
         <div className="bg-lime-200 border-4 border-black p-4">
@@ -62,19 +85,15 @@ export default function TokenModal({ isOpen, onClose, token, email }) {
             </p>
             <button
               onClick={copyToken}
-              className="w-full sm:w-auto px-4 py-2 bg-cyan-300 border-3 border-black font-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]
+              aria-label="Salin token"
+              title="Salin token"
+              className="shrink-0 p-2 bg-cyan-300 border-3 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]
                          hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
             >
               {copied ? (
-                <span className="inline-flex items-center gap-2">
-                  <Check className="w-5 h-5" />
-                  TERSALIN
-                </span>
+                <Check className="w-5 h-5" />
               ) : (
-                <span className="inline-flex items-center gap-2">
-                  <Copy className="w-5 h-5" />
-                  COPY TOKEN
-                </span>
+                <Copy className="w-5 h-5" />
               )}
             </button>
           </div>
@@ -90,19 +109,15 @@ export default function TokenModal({ isOpen, onClose, token, email }) {
             </p>
             <button
               onClick={copyLink}
-              className="w-full sm:w-auto px-4 py-2 bg-lime-300 border-3 border-black font-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]
+              aria-label="Salin link login"
+              title="Salin link login"
+              className="shrink-0 p-2 bg-lime-300 border-3 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]
                          hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
             >
               {copiedLink ? (
-                <span className="inline-flex items-center gap-2">
-                  <Check className="w-5 h-5" />
-                  LINK TERSALIN
-                </span>
+                <Check className="w-5 h-5" />
               ) : (
-                <span className="inline-flex items-center gap-2">
-                  <Copy className="w-5 h-5" />
-                  COPY LINK LOGIN
-                </span>
+                <Copy className="w-5 h-5" />
               )}
             </button>
           </div>
