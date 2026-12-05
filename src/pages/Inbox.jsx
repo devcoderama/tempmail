@@ -49,62 +49,81 @@ export default function Inbox() {
   const loadEmails = async (mail, token) => {
     if (!token) return null;
     const query = new URLSearchParams({ token }).toString();
-    const headers = await buildAuthHeaders({
-      path: '/.netlify/functions/getInbox',
-      payload: query,
-      bearerToken: token,
-    });
-    const response = await fetch(
-      `/.netlify/functions/getInbox?${query}`,
-      { headers }
-    );
-    if (!response.ok) {
+    try {
+      const headers = await buildAuthHeaders({
+        path: '/.netlify/functions/getInbox',
+        payload: query,
+        bearerToken: token,
+      });
+      const response = await fetch(
+        `/.netlify/functions/getInbox?${query}`,
+        { headers }
+      );
+      if (!response.ok) {
+        setEmails([]);
+        return null;
+      }
+      const data = await response.json();
+      const items = (data.inbox || []).map((row) => ({
+        id: row.id,
+        from: row.from_email,
+        subject: row.subject,
+        body_text: row.body_text,
+        body_html: row.body_html,
+        headers: row.headers,
+        created_date: row.created_at,
+        is_read: false,
+      }));
+      setEmails(items);
+      return data;
+    } catch {
+      // Gagal menghubungi server / signing gagal -> anggap token tidak valid,
+      // jangan biarkan login lolos.
       setEmails([]);
       return null;
     }
-    const data = await response.json();
-    const items = (data.inbox || []).map((row) => ({
-      id: row.id,
-      from: row.from_email,
-      subject: row.subject,
-      body_text: row.body_text,
-      body_html: row.body_html,
-      headers: row.headers,
-      created_date: row.created_at,
-      is_read: false,
-    }));
-    setEmails(items);
-    return data;
   };
 
   const loginWithToken = async (token, { silent = false, showToken = false, email = '' } = {}) => {
     setIsLoading(true);
-    let mail = null;
+    try {
+      let mail = null;
 
-    setTempMail(mail);
-    setSelectedEmail(null);
-    setShowLoginModal(false);
-    localStorage.setItem(TOKEN_KEY, token);
-    setCookie(TOKEN_COOKIE, token);
-    const result = await loadEmails(mail, token);
-    if (!result?.email_address) {
+      setTempMail(mail);
+      setSelectedEmail(null);
+      setShowLoginModal(false);
+      localStorage.setItem(TOKEN_KEY, token);
+      setCookie(TOKEN_COOKIE, token);
+      const result = await loadEmails(mail, token);
+      if (!result?.email_address) {
+        // Token tidak valid / tidak ditemukan di database -> tolak login.
+        // Hapus token yang tersimpan supaya tidak auto-login lagi dengan token salah.
+        setTempMail(null);
+        setEmails([]);
+        localStorage.removeItem(TOKEN_KEY);
+        deleteCookie(TOKEN_COOKIE);
+        if (!silent) toast.error('Token tidak valid!');
+        setShowLoginModal(true);
+        return;
+      }
+      setTempMail({ email_address: result.email_address });
+      if (showToken) {
+        setModalToken(token);
+        setModalEmail(email || result.email_address);
+        setShowTokenModal(true);
+      }
+      if (!silent) toast.success('Berhasil masuk!');
+    } catch {
+      // Error tak terduga (mis. jaringan) -> tolak login, jangan biarkan masuk.
       setTempMail(null);
       setEmails([]);
       localStorage.removeItem(TOKEN_KEY);
       deleteCookie(TOKEN_COOKIE);
-      if (!silent) toast.error('Token tidak valid!');
+      if (!silent) toast.error('Gagal menghubungi server. Coba lagi.');
       setShowLoginModal(true);
+    } finally {
       setIsLoading(false);
-      return;
     }
-    setTempMail({ email_address: result.email_address });
-    if (showToken) {
-      setModalToken(token);
-      setModalEmail(email || result.email_address);
-      setShowTokenModal(true);
-    }
-    if (!silent) toast.success('Berhasil masuk!');
-    setIsLoading(false);
   };
 
   const refreshInbox = async () => {
